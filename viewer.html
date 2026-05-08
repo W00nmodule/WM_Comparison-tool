@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Woonmodule — Shared Comparison</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#ffffff; --surface:#ffffff; --surface2:#ddeeff; --border:#c8dff5;
+    --text:#000055; --text-muted:#5566aa; --primary:#99ccff; --primary-dk:#6aabee;
+    --secondary:#ddeeff; --accent:#ff3266; --accent-bg:#ffeeee; --accent-hov:#dd1a50;
+    --orange:#ff7a2f; --green:#00aa55; --radius:8px; --font:'DM Sans','Helvetica Neue',Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none;}
+
+  header{display:flex;align-items:center;gap:10px;padding:0 16px;height:54px;background:var(--text);border-bottom:3px solid var(--primary);flex-shrink:0;}
+  .logo{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+  .logo-mark{width:30px;height:30px;background:var(--primary);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:var(--text);letter-spacing:-1px;}
+  .logo-text{font-size:13px;font-weight:700;color:#fff;line-height:1.2;}
+  .logo-text small{font-weight:400;color:var(--primary);font-size:10px;display:block;}
+  .hdr-sep{width:1px;height:28px;background:rgba(255,255,255,0.12);flex-shrink:0;}
+  .hdr-btn{padding:6px 14px;border:none;border-radius:var(--radius);cursor:pointer;font-size:12px;font-weight:700;font-family:var(--font);transition:background .15s,transform .1s;white-space:nowrap;}
+  .hdr-btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,0.25);}
+  .hdr-btn.ghost:hover:not(:disabled){background:rgba(255,255,255,0.1);}
+  .hdr-btn:disabled{opacity:.35;cursor:not-allowed;}
+  .page-controls{display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;}
+  .page-btn{padding:4px 10px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:6px;cursor:pointer;font-size:12px;transition:background .15s;font-family:var(--font);}
+  .page-btn:hover:not(:disabled){background:rgba(255,255,255,0.2);}
+  .page-btn:disabled{opacity:.3;cursor:not-allowed;}
+  .page-label{font-size:11px;color:rgba(255,255,255,0.55);min-width:60px;text-align:center;}
+  .export-wrap{position:relative;}
+  .export-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid var(--border);border-radius:var(--radius);z-index:50;box-shadow:0 6px 24px rgba(0,0,85,.12);min-width:150px;overflow:hidden;}
+  .export-menu.open{display:block;}
+  .export-item{padding:9px 14px;font-size:12px;font-weight:600;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .12s;font-family:var(--font);}
+  .export-item:hover{background:var(--secondary);}
+
+  /* viewer banner */
+  #viewer-banner{background:var(--primary);color:var(--text);text-align:center;padding:6px 16px;font-size:12px;font-weight:600;flex-shrink:0;border-bottom:1px solid var(--primary-dk);}
+
+  /* toolbar */
+  #toolbar{display:flex;align-items:center;gap:6px;padding:6px 16px;background:var(--secondary);border-bottom:1px solid var(--border);flex-shrink:0;}
+  .tool-btn{padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;font-size:11px;font-weight:600;font-family:var(--font);transition:background .15s,border-color .15s;display:flex;align-items:center;gap:4px;}
+  .tool-btn:hover{background:var(--primary);border-color:var(--primary-dk);}
+  .tool-btn.active{background:var(--text);border-color:var(--text);color:#fff;}
+  .tool-sep{width:1px;height:18px;background:var(--border);margin:0 3px;}
+  .tool-info{font-size:11px;color:var(--text-muted);font-weight:600;}
+
+  main{display:flex;flex:1;overflow:hidden;position:relative;}
+
+  /* comment panel */
+  #comment-panel{position:absolute;top:0;left:0;bottom:0;width:280px;background:#fff;border-right:1.5px solid var(--border);display:flex;flex-direction:column;z-index:40;transform:translateX(-100%);transition:transform .22s cubic-bezier(0.4,0,0.2,1);box-shadow:4px 0 24px rgba(0,0,85,.08);}
+  #comment-panel.open{transform:translateX(0);}
+  #cp-toggle{position:absolute;top:50%;left:0;transform:translateY(-50%);z-index:41;background:var(--text);color:#fff;border:none;cursor:pointer;width:22px;padding:14px 0;border-radius:0 8px 8px 0;font-size:10px;font-weight:700;letter-spacing:.08em;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;transition:background .15s,left .22s cubic-bezier(0.4,0,0.2,1);box-shadow:2px 0 8px rgba(0,0,85,.15);font-family:var(--font);}
+  #cp-toggle:hover{background:var(--accent);}
+  #cp-toggle.panel-open{left:280px;}
+  .cp-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 10px;border-bottom:1px solid var(--border);background:var(--secondary);flex-shrink:0;}
+  .cp-title{font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:7px;}
+  .cp-count{background:var(--text);color:#fff;font-size:10px;font-weight:700;border-radius:10px;padding:1px 7px;min-width:20px;text-align:center;}
+  .cp-close{width:24px;height:24px;border-radius:6px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .12s;}
+  .cp-close:hover{background:var(--border);}
+  .cp-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--text-muted);font-size:12px;padding:20px;}
+  .cp-empty-icon{font-size:28px;opacity:.4;}
+  .cp-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px;}
+  .cp-item{background:var(--secondary);border-radius:8px;padding:9px 10px;border:1px solid var(--border);cursor:pointer;transition:border-color .12s;}
+  .cp-item:hover,.cp-item.active{border-color:var(--primary-dk);}
+  .cp-item-header{display:flex;align-items:center;gap:7px;margin-bottom:4px;}
+  .cp-pin{width:16px;height:16px;border-radius:4px;background:var(--text);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:6px;font-weight:800;color:var(--text);}
+  .cp-item-num{font-size:10px;font-weight:700;color:var(--text-muted);}
+  .cp-item-del{margin-left:auto;width:20px;height:20px;border-radius:5px;border:none;background:transparent;cursor:pointer;color:var(--text-muted);font-size:13px;display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s;}
+  .cp-item-del:hover{background:var(--accent-bg);color:var(--accent);}
+  .cp-item-text{font-size:11px;color:var(--text);line-height:1.5;word-break:break-word;}
+
+  /* large viewer */
+  #large-viewer{flex:1;overflow:auto;background:#e4edf7;position:relative;}
+  #large-viewer.cursor-crosshair{cursor:crosshair;}
+  #large-viewer.cursor-comment{cursor:cell;}
+  #canvas-wrap{position:relative;display:inline-block;padding:20px;}
+  #large-canvas{display:block;box-shadow:0 4px 24px rgba(0,0,85,.10);border-radius:2px;}
+  #comment-overlay{position:absolute;top:0;left:0;pointer-events:none;width:100%;height:100%;overflow:visible;}
+  #comment-overlay.active{pointer-events:all;}
+  .comment-pin{position:absolute;transform:translate(-50%,-100%);pointer-events:all;cursor:pointer;z-index:30;}
+  .comment-pin svg{filter:drop-shadow(0 2px 5px rgba(0,0,85,.25));}
+  .comment-bubble{position:absolute;left:16px;top:-12px;background:#fff;border:1.5px solid var(--primary);border-radius:8px;padding:8px 11px;font-size:11px;color:var(--text);max-width:210px;min-width:120px;white-space:pre-wrap;word-break:break-word;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,85,.10);z-index:31;font-family:var(--font);}
+  .comment-bubble.hidden{display:none;}
+  .comment-meta{font-size:10px;color:var(--text-muted);margin-bottom:3px;font-weight:600;}
+  .comment-pin.pin-highlighted{filter:drop-shadow(0 0 6px rgba(255,50,102,0.8));z-index:35;}
+
+  /* side panels */
+  #side-panels{width:240px;min-width:120px;max-width:500px;flex-shrink:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--surface);position:relative;}
+  #resize-handle{position:absolute;left:0;top:0;bottom:0;width:5px;cursor:col-resize;background:transparent;z-index:20;transition:background .15s;}
+  #resize-handle:hover,#resize-handle.dragging{background:var(--primary);}
+  .side-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .side-panel:first-child{border-bottom:1px solid var(--border);}
+  .side-label{padding:5px 10px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--secondary);}
+  .side-label.old{color:var(--orange);}
+  .side-label.new{color:var(--green);}
+  .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .dot-orange{background:var(--orange);}
+  .dot-green{background:#00cc66;}
+  .side-canvas-wrap{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#e4edf7;}
+  .side-canvas{max-width:100%;max-height:100%;}
+
+  /* empty / error state */
+  #empty-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--text-muted);pointer-events:none;}
+  .empty-icon{width:72px;height:72px;border-radius:16px;background:var(--secondary);display:flex;align-items:center;justify-content:center;font-size:32px;}
+  #empty-state p{font-size:14px;font-weight:600;color:var(--text);}
+  #empty-state small{font-size:11px;color:var(--text-muted);}
+
+  /* status bar */
+  #status-bar{height:26px;display:flex;align-items:center;padding:0 16px;background:var(--secondary);border-top:1px solid var(--border);font-size:10px;color:var(--text-muted);gap:14px;flex-shrink:0;font-weight:500;}
+  .status-sep{width:1px;height:12px;background:var(--border);}
+
+  /* loader */
+  #loader{display:none;position:fixed;inset:0;background:rgba(255,255,255,.88);z-index:100;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+  #loader.active{display:flex;}
+  .spinner{width:36px;height:36px;border:3px solid var(--secondary);border-top-color:var(--text);border-radius:50%;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #loader p{font-size:13px;color:var(--text-muted);font-weight:500;}
+
+  /* comment modal */
+  #comment-modal{display:none;position:fixed;inset:0;background:rgba(0,0,85,.2);z-index:200;align-items:center;justify-content:center;}
+  #comment-modal.active{display:flex;}
+  .modal-box{background:var(--bg);border:1.5px solid var(--primary);border-radius:14px;padding:24px;width:360px;box-shadow:0 8px 40px rgba(0,0,85,.14);}
+  .modal-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:14px;}
+  .modal-textarea{width:100%;height:90px;resize:vertical;background:var(--secondary);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:13px;padding:9px;outline:none;}
+  .modal-textarea:focus{border-color:var(--primary-dk);}
+  .modal-footer{display:flex;gap:8px;margin-top:14px;justify-content:flex-end;}
+  .modal-btn{padding:7px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:700;font-family:var(--font);}
+  .modal-btn.cancel{background:var(--secondary);color:var(--text);border:1px solid var(--border);}
+  .modal-btn.confirm{background:var(--accent);color:#fff;}
+  .modal-btn.confirm:hover{background:var(--accent-hov);}
+
+  #large-viewer::-webkit-scrollbar{width:8px;height:8px;}
+  #large-viewer::-webkit-scrollbar-track{background:#d8e6f3;}
+  #large-viewer::-webkit-scrollbar-thumb{background:var(--primary);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spinner"></div><p id="loader-text">Loading shared comparison…</p></div>
+
+<div id="comment-modal">
+  <div class="modal-box">
+    <div class="modal-title">Add Comment</div>
+    <textarea class="modal-textarea" id="comment-input" placeholder="Type your comment here…"></textarea>
+    <div class="modal-footer">
+      <button class="modal-btn cancel" id="modal-cancel">Cancel</button>
+      <button class="modal-btn confirm" id="modal-confirm">Add Comment</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">W</div>
+    <div class="logo-text">Woonmodule<small>Floor Plan Diff Tool</small></div>
+  </div>
+  <div class="hdr-sep"></div>
+  <span id="hdr-names" style="font-size:11px;color:rgba(255,255,255,0.6);font-weight:500;"></span>
+
+  <div class="page-controls">
+    <span class="page-label" id="page-label">— / —</span>
+  </div>
+
+  <div class="export-wrap" style="margin-left:auto;">
+    <button class="hdr-btn ghost" id="btn-export-toggle" disabled>⬇ Export ▾</button>
+    <div class="export-menu" id="export-menu">
+      <div class="export-item" id="btn-export-png">🖼 Export PNG</div>
+      <div class="export-item" id="btn-export-pdf">📄 Export PDF</div>
+    </div>
+  </div>
+</header>
+
+<div id="viewer-banner">👁 You are viewing a shared comparison — you can add comments, zoom and export</div>
+
+<div id="toolbar">
+  <button class="tool-btn active" id="tool-pan">🔍 Pan</button>
+  <button class="tool-btn" id="tool-comment">💬 Add Comment</button>
+  <div class="tool-sep"></div>
+  <button class="tool-btn" id="btn-zoom-in">＋</button>
+  <button class="tool-btn" id="btn-zoom-out">－</button>
+  <button class="tool-btn" id="btn-fit">⊡ Fit</button>
+  <div class="tool-sep"></div>
+  <span class="tool-info" id="zoom-display">100%</span>
+</div>
+
+<main>
+  <div id="comment-panel">
+    <div class="cp-header">
+      <div class="cp-title">💬 Comments <span class="cp-count" id="cp-count">0</span></div>
+      <button class="cp-close" id="cp-close">✕</button>
+    </div>
+    <div id="cp-body"></div>
+  </div>
+  <button id="cp-toggle" title="Toggle comments panel">Comments</button>
+
+  <div id="large-viewer" class="cursor-crosshair">
+    <div id="canvas-wrap">
+      <canvas id="large-canvas"></canvas>
+      <div id="comment-overlay"></div>
+    </div>
+    <div id="empty-state">
+      <div class="empty-icon">📐</div>
+      <p id="empty-msg">Loading comparison…</p>
+      <small id="empty-sub"></small>
+    </div>
+  </div>
+
+  <div id="side-panels">
+    <div id="resize-handle"></div>
+    <div class="side-panel">
+      <div class="side-label old"><div class="dot dot-orange"></div>OLD</div>
+      <div class="side-canvas-wrap"><canvas class="side-canvas" id="side-old"></canvas></div>
+    </div>
+    <div class="side-panel">
+      <div class="side-label new"><div class="dot dot-green"></div>NEW</div>
+      <div class="side-canvas-wrap"><canvas class="side-canvas" id="side-new"></canvas></div>
+    </div>
+  </div>
+</main>
+
+<div id="status-bar">
+  <span id="status-coords">x: — &nbsp; y: —</span>
+  <div class="status-sep"></div>
+  <span id="status-diff">Shared comparison</span>
+  <div class="status-sep"></div>
+  <span id="status-size"></span>
+  <div class="status-sep"></div>
+  <span id="status-comments">0 comments</span>
+</div>
+
+<script>
+const { jsPDF } = window.jspdf;
+
+// ── SUPABASE ──
+const SUPA_URL = 'https://dfowkautwbjucktvnnnv.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRmb3drYXV0d2JqdWNrdHZubm52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyMjM5MjYsImV4cCI6MjA5Mzc5OTkyNn0.mzB4IAK7nbHSW2cL7BpaDF3VKqZKhL6aIurx6JypVrQ';
+
+async function supaFetch(path, opts={}) {
+  const res = await fetch(`${SUPA_URL}/rest/v1/${path}`, {
+    ...opts,
+    headers: {
+      'apikey': SUPA_KEY,
+      'Authorization': `Bearer ${SUPA_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation',
+      ...(opts.headers||{})
+    }
+  });
+  if (!res.ok) throw new Error(await res.text());
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+function genId() { return Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6); }
+function getViewerId() {
+  let id = localStorage.getItem('wm_viewer_id');
+  if (!id) { id = 'v_'+genId(); localStorage.setItem('wm_viewer_id', id); }
+  return id;
+}
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── State ──
+const SESSION_ID = new URLSearchParams(location.search).get('session');
+const VIEWER_ID  = getViewerId();
+let diffCanvas=null, rawOldCanvas=null, rawNewCanvas=null;
+let zoomFactor=1.0, activeTool='pan';
+let comments=[], pendingCommentPos=null, commentCounter=0, highlightedCommentId=null;
+let ownerComments=[];
+let pollInterval=null;
+
+// ── DOM ──
+const largeViewer=document.getElementById('large-viewer');
+const largeCanvas=document.getElementById('large-canvas');
+const commentOverlay=document.getElementById('comment-overlay');
+const emptyState=document.getElementById('empty-state');
+const emptyMsg=document.getElementById('empty-msg');
+const emptySub=document.getElementById('empty-sub');
+const sideOld=document.getElementById('side-old'), sideNew=document.getElementById('side-new');
+const statusCoords=document.getElementById('status-coords');
+const statusDiff=document.getElementById('status-diff');
+const statusSize=document.getElementById('status-size');
+const statusComments=document.getElementById('status-comments');
+const loader=document.getElementById('loader'), loaderText=document.getElementById('loader-text');
+const zoomDisplay=document.getElementById('zoom-display');
+const pageLabel=document.getElementById('page-label');
+const hdrNames=document.getElementById('hdr-names');
+const btnExportToggle=document.getElementById('btn-export-toggle');
+const exportMenu=document.getElementById('export-menu');
+const commentModal=document.getElementById('comment-modal');
+const commentInput=document.getElementById('comment-input');
+const modalCancel=document.getElementById('modal-cancel');
+const modalConfirm=document.getElementById('modal-confirm');
+const commentPanel=document.getElementById('comment-panel');
+const cpToggle=document.getElementById('cp-toggle');
+const cpClose=document.getElementById('cp-close');
+const cpBody=document.getElementById('cp-body');
+const cpCount=document.getElementById('cp-count');
+const sidePanels=document.getElementById('side-panels');
+const resizeHandle=document.getElementById('resize-handle');
+const toolPan=document.getElementById('tool-pan');
+const toolComment=document.getElementById('tool-comment');
+const btnZoomIn=document.getElementById('btn-zoom-in');
+const btnZoomOut=document.getElementById('btn-zoom-out');
+const btnFit=document.getElementById('btn-fit');
+
+function showLoader(msg){loaderText.textContent=msg;loader.classList.add('active');}
+function hideLoader(){loader.classList.remove('active');}
+
+// ── ZOOM ──
+function setZoom(z,pivotX,pivotY){
+  const prev=zoomFactor; zoomFactor=Math.max(0.1,Math.min(8,z));
+  zoomDisplay.textContent=Math.round(zoomFactor*100)+'%';
+  if(diffCanvas&&pivotX!==undefined){
+    const r=zoomFactor/prev;
+    largeViewer.scrollLeft=(largeViewer.scrollLeft+pivotX)*r-pivotX;
+    largeViewer.scrollTop=(largeViewer.scrollTop+pivotY)*r-pivotY;
+  }
+  if(diffCanvas){
+    largeCanvas.style.width=Math.round(diffCanvas.width*zoomFactor)+'px';
+    largeCanvas.style.height=Math.round(diffCanvas.height*zoomFactor)+'px';
+    renderComments();
+  }
+}
+function fitToScreen(){
+  if(!diffCanvas) return;
+  const z=Math.min((largeViewer.clientWidth-40)/diffCanvas.width,(largeViewer.clientHeight-40)/diffCanvas.height,4);
+  setZoom(z); largeViewer.scrollLeft=0; largeViewer.scrollTop=0;
+}
+btnZoomIn.addEventListener('click',()=>setZoom(zoomFactor*1.2));
+btnZoomOut.addEventListener('click',()=>setZoom(zoomFactor/1.2));
+btnFit.addEventListener('click',fitToScreen);
+largeViewer.addEventListener('wheel',e=>{
+  if(!e.ctrlKey) return; e.preventDefault();
+  const r=largeViewer.getBoundingClientRect();
+  setZoom(zoomFactor*(e.deltaY<0?1.12:1/1.12),e.clientX-r.left,e.clientY-r.top);
+},{passive:false});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.key==='0'){e.preventDefault();fitToScreen();}
+  if(e.key==='Escape'){activeTool='pan';updateToolUI();exportMenu.classList.remove('open');}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.export-wrap')) exportMenu.classList.remove('open');});
+
+// ── TOOLS ──
+toolPan.addEventListener('click',()=>{activeTool='pan';updateToolUI();});
+toolComment.addEventListener('click',()=>{activeTool='comment';updateToolUI();});
+function updateToolUI(){
+  toolPan.classList.toggle('active',activeTool==='pan');
+  toolComment.classList.toggle('active',activeTool==='comment');
+  largeViewer.className=activeTool==='comment'?'cursor-comment':'cursor-crosshair';
+  commentOverlay.classList.toggle('active',activeTool==='comment');
+}
+
+// ── SIDE PANELS ──
+largeViewer.addEventListener('mousemove',e=>{
+  const r=largeViewer.getBoundingClientRect();
+  const mx=(e.clientX-r.left+largeViewer.scrollLeft)/zoomFactor-20;
+  const my=(e.clientY-r.top+largeViewer.scrollTop)/zoomFactor-20;
+  statusCoords.textContent=`x: ${Math.round(mx)} · y: ${Math.round(my)}`;
+  if(diffCanvas&&activeTool==='pan') updateSidePanels(mx,my);
+});
+largeViewer.addEventListener('scroll',()=>{
+  if(diffCanvas) updateSidePanels(
+    (largeViewer.scrollLeft+largeViewer.clientWidth/2)/zoomFactor,
+    (largeViewer.scrollTop+largeViewer.clientHeight/2)/zoomFactor
+  );
+});
+function updateSidePanels(cx,cy){
+  if(!rawOldCanvas||!rawNewCanvas) return;
+  const pw=sideOld.parentElement.clientWidth, ph=sideOld.parentElement.clientHeight;
+  const rw=Math.round(pw*4*0.3), rh=Math.round(ph*4*0.3);
+  const sx=Math.max(0,Math.round(cx-rw/2)), sy=Math.max(0,Math.round(cy-rh/2));
+  drawSide(sideOld,rawOldCanvas,sx,sy,rw,rh,pw,ph);
+  drawSide(sideNew,rawNewCanvas,sx,sy,rw,rh,pw,ph);
+}
+function drawSide(canvas,src,sx,sy,rw,rh,dw,dh){
+  canvas.width=dw; canvas.height=dh;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,dw,dh);
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(src,sx,sy,rw,rh,0,0,dw,dh);
+  ctx.strokeStyle='rgba(0,0,85,.2)'; ctx.lineWidth=1; ctx.beginPath();
+  ctx.moveTo(dw/2,0);ctx.lineTo(dw/2,dh);ctx.moveTo(0,dh/2);ctx.lineTo(dw,dh/2);ctx.stroke();
+}
+
+// ── RESIZE ──
+let resizing=false, resizeStartX=0, resizeStartW=0;
+resizeHandle.addEventListener('mousedown',e=>{resizing=true;resizeStartX=e.clientX;resizeStartW=sidePanels.offsetWidth;resizeHandle.classList.add('dragging');e.preventDefault();});
+document.addEventListener('mousemove',e=>{if(!resizing)return;sidePanels.style.width=Math.max(120,Math.min(500,resizeStartW+(resizeStartX-e.clientX)))+'px';});
+document.addEventListener('mouseup',()=>{if(resizing){resizing=false;resizeHandle.classList.remove('dragging');}});
+
+// ── COMMENTS ──
+largeViewer.addEventListener('click',e=>{
+  if(activeTool!=='comment'||!diffCanvas) return;
+  const r=largeViewer.getBoundingClientRect();
+  pendingCommentPos={
+    x:(e.clientX-r.left+largeViewer.scrollLeft)/zoomFactor-20,
+    y:(e.clientY-r.top+largeViewer.scrollTop)/zoomFactor-20
+  };
+  commentInput.value=''; commentModal.classList.add('active');
+  setTimeout(()=>commentInput.focus(),50);
+});
+modalCancel.addEventListener('click',()=>{commentModal.classList.remove('active');pendingCommentPos=null;});
+modalConfirm.addEventListener('click',addComment);
+commentInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addComment();}});
+
+async function addComment(){
+  const text=commentInput.value.trim();
+  if(!text||!pendingCommentPos){commentModal.classList.remove('active');return;}
+  const pos=pendingCommentPos; pendingCommentPos=null;
+  commentModal.classList.remove('active');
+  try {
+    const row = await supaFetch(`comments`, {
+      method:'POST',
+      body: JSON.stringify({session_id:SESSION_ID,commenter_id:VIEWER_ID,x:pos.x,y:pos.y,text,is_owner:false})
+    });
+    const inserted=Array.isArray(row)?row[0]:row;
+    const nc={id:'db_'+inserted.id,dbId:inserted.id,x:inserted.x,y:inserted.y,text:inserted.text,readonly:false,commenter_id:VIEWER_ID};
+    comments.push(nc);
+    highlightedCommentId=nc.id;
+    renderComments();
+    toggleCommentPanel(true);
+  } catch(e){ alert('Could not save comment: '+e.message); }
+}
+
+function renderComments(){
+  commentOverlay.innerHTML='';
+  const pad=20;
+  comments.forEach(c=>{
+    const isHighlighted=highlightedCommentId===c.id;
+    const isReadonly=c.readonly;
+    const pin=document.createElement('div');
+    pin.className='comment-pin'+(isHighlighted?' pin-highlighted':'');
+    pin.dataset.id=c.id;
+    pin.style.left=Math.round((c.x+pad)*zoomFactor)+'px';
+    pin.style.top=Math.round((c.y+pad)*zoomFactor)+'px';
+    const pinFill=isReadonly?'#5566aa':(isHighlighted?'#ff3266':'#000055');
+    const innerFill=isReadonly?'#ddeeff':(isHighlighted?'#ffeeee':'#99ccff');
+    pin.innerHTML=`<svg width="22" height="28" viewBox="0 0 22 28">
+      <path d="M11 0C4.93 0 0 4.93 0 11c0 8.25 11 17 11 17S22 19.25 22 11C22 4.93 17.07 0 11 0z" fill="${pinFill}"/>
+      <circle cx="11" cy="11" r="6" fill="${innerFill}"/>
+      <text x="11" y="15" text-anchor="middle" fill="${pinFill}" font-size="${isReadonly?7:8}" font-weight="700" font-family="sans-serif">${isReadonly?'🔒':c.id}</text>
+    </svg>`;
+    const bubble=document.createElement('div');
+    bubble.className='comment-bubble'+(isHighlighted?'':' hidden');
+    bubble.innerHTML=`<div class="comment-meta">${isReadonly?'🔒 Owner':'#'+c.id}</div>${escHtml(c.text)}`;
+    pin.appendChild(bubble);
+    pin.addEventListener('mouseenter',()=>bubble.classList.remove('hidden'));
+    pin.addEventListener('mouseleave',()=>{if(!isHighlighted)bubble.classList.add('hidden');});
+    pin.addEventListener('click',e=>{e.stopPropagation();highlightComment(c.id);});
+    if(!isReadonly){
+      pin.addEventListener('contextmenu',async e=>{
+        e.preventDefault();
+        if(c.dbId){ try{await supaFetch(`comments?id=eq.${c.dbId}`,{method:'DELETE'});}catch(e){} }
+        comments=comments.filter(x=>x.id!==c.id);
+        if(highlightedCommentId===c.id) highlightedCommentId=null;
+        renderComments();
+      });
+    }
+    commentOverlay.appendChild(pin);
+  });
+  renderCommentPanel();
+  statusComments.textContent=`${comments.length} comment${comments.length!==1?'s':''}`;
+}
+
+function highlightComment(id){
+  highlightedCommentId=highlightedCommentId===id?null:id;
+  renderComments();
+  if(highlightedCommentId){
+    const item=cpBody.querySelector(`[data-id="${id}"]`);
+    if(item){item.classList.add('active');item.scrollIntoView({block:'nearest'});}
+    toggleCommentPanel(true);
+  }
+}
+
+function renderCommentPanel(){
+  cpCount.textContent=comments.length;
+  if(comments.length===0){
+    cpBody.innerHTML='<div class="cp-empty"><div class="cp-empty-icon">💬</div><span>No comments yet</span><span style="font-size:10px;text-align:center">Switch to Comment mode and click the map to add a note</span></div>';
+    return;
+  }
+  cpBody.innerHTML='<div class="cp-list" id="cp-list"></div>';
+  const list=document.getElementById('cp-list');
+  comments.forEach(c=>{
+    const isReadonly=c.readonly;
+    const div=document.createElement('div');
+    div.className='cp-item'+(highlightedCommentId===c.id?' active':'');
+    div.dataset.id=c.id;
+    div.innerHTML=`<div class="cp-item-header">
+      <div class="cp-pin" style="background:${isReadonly?'#5566aa':'var(--text)'}">
+        <span style="color:${isReadonly?'#ddeeff':'#99ccff'};font-size:6px">${isReadonly?'🔒':c.id}</span>
+      </div>
+      <span class="cp-item-num">${isReadonly?'Owner':'#'+c.id}</span>
+      ${!isReadonly?`<button class="cp-item-del" title="Delete">✕</button>`:''}
+    </div>
+    <div class="cp-item-text">${escHtml(c.text)}</div>`;
+    div.addEventListener('click',()=>highlightComment(c.id));
+    if(!isReadonly){
+      div.querySelector('.cp-item-del')?.addEventListener('click',async e=>{
+        e.stopPropagation();
+        if(c.dbId){ try{await supaFetch(`comments?id=eq.${c.dbId}`,{method:'DELETE'});}catch(e){} }
+        comments=comments.filter(x=>x.id!==c.id);
+        if(highlightedCommentId===c.id) highlightedCommentId=null;
+        renderComments();
+      });
+    }
+    list.appendChild(div);
+  });
+}
+
+function toggleCommentPanel(open){
+  commentPanel.classList.toggle('open',open);
+  cpToggle.classList.toggle('panel-open',open);
+}
+cpToggle.addEventListener('click',()=>toggleCommentPanel(!commentPanel.classList.contains('open')));
+cpClose.addEventListener('click',()=>toggleCommentPanel(false));
+
+// ── EXPORT ──
+btnExportToggle.addEventListener('click',e=>{e.stopPropagation();exportMenu.classList.toggle('open');});
+document.getElementById('btn-export-png').addEventListener('click',()=>{
+  exportMenu.classList.remove('open');
+  if(!diffCanvas) return;
+  const a=document.createElement('a'); a.download='floorplan-diff.png';
+  a.href=diffCanvas.toDataURL('image/png'); a.click();
+});
+document.getElementById('btn-export-pdf').addEventListener('click',()=>{
+  exportMenu.classList.remove('open');
+  if(!diffCanvas) return;
+  const pdf=new jsPDF({orientation:'landscape',unit:'px',format:[diffCanvas.width,diffCanvas.height]});
+  pdf.addImage(diffCanvas.toDataURL('image/jpeg',0.92),'JPEG',0,0,diffCanvas.width,diffCanvas.height);
+  pdf.save('floorplan-diff.pdf');
+});
+
+// ── IMAGE LOADING ──
+function imgToCanvas(src){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement('canvas');
+      c.width=img.width; c.height=img.height;
+      c.getContext('2d').drawImage(img,0,0);
+      resolve(c);
+    };
+    img.onerror=reject;
+    img.src=src;
+  });
+}
+
+// ── VIEWER INIT ──
+if (!SESSION_ID) {
+  emptyMsg.textContent = '❌ No session ID in URL';
+  emptySub.textContent = 'Open this page via a shared link.';
+} else {
+  initViewer();
+}
+
+async function initViewer(){
+  showLoader('Loading shared comparison…');
+  try {
+    const rows = await supaFetch(`sessions?id=eq.${SESSION_ID}&select=*`);
+    if (!rows || rows.length===0) throw new Error('Session not found');
+    const session=rows[0];
+    const data=JSON.parse(session.diff_data);
+
+    // Load all images in parallel
+    const [diffC, oldC, newC] = await Promise.all([
+      imgToCanvas(data.diffImage),
+      imgToCanvas(data.oldImage || data.diffImage),
+      imgToCanvas(data.newImage || data.diffImage)
+    ]);
+    diffCanvas=diffC; rawOldCanvas=oldC; rawNewCanvas=newC;
+
+    largeCanvas.width=diffC.width; largeCanvas.height=diffC.height;
+    largeCanvas.getContext('2d').drawImage(diffC,0,0);
+    largeCanvas.style.width=diffC.width+'px'; largeCanvas.style.height=diffC.height+'px';
+    emptyState.style.display='none';
+    btnExportToggle.disabled=false;
+
+    pageLabel.textContent=`Page ${data.page}${data.totalPages>1?' of '+data.totalPages:''}`;
+    if(data.nameOld&&data.nameNew) hdrNames.textContent=`${data.nameOld}  →  ${data.nameNew}`;
+    statusSize.textContent=`${diffC.width}×${diffC.height}px`;
+
+    updateSidePanels(diffC.width/2, diffC.height/2);
+
+    // Load owner comments (read-only)
+    ownerComments=(data.ownerComments||[]).map(c=>({...c,id:'owner_'+c.id,readonly:true}));
+
+    // Load viewer comments from DB
+    await refreshComments();
+
+    hideLoader();
+    setTimeout(fitToScreen, 100);
+
+    // Poll every 5 seconds
+    pollInterval=setInterval(refreshComments, 5000);
+  } catch(e){
+    hideLoader();
+    emptyState.style.display='flex';
+    emptyMsg.textContent='❌ Could not load: '+e.message;
+  }
+}
+
+async function refreshComments(){
+  try {
+    const rows=await supaFetch(`comments?session_id=eq.${SESSION_ID}&select=*`);
+    const dbComments=(rows||[]).map(r=>({
+      id:'db_'+r.id, dbId:r.id,
+      x:r.x, y:r.y, text:r.text,
+      readonly:r.commenter_id!==VIEWER_ID,
+      commenter_id:r.commenter_id
+    }));
+    comments=[...ownerComments,...dbComments];
+    renderComments();
+  } catch(e){ /* silent */ }
+}
+</script>
+</body>
+</html>
